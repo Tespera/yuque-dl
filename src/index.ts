@@ -10,7 +10,7 @@ import type { ICliOptions, IProgressItem } from './types'
 
 export async function main(url: string, options: ICliOptions) {
   if (!isValidUrl(url)) {
-    throw new Error('Please enter a valid URL')
+    throw new Error('请输入有效的URL地址')
   }
   const {
     bookId,
@@ -24,8 +24,8 @@ export async function main(url: string, options: ICliOptions) {
     token: options.token,
     key: options.key
   })
-  if (!bookId) throw new Error('No found book id')
-  if (!tocList || tocList.length === 0) throw new Error('No found toc list')
+  if (!bookId) throw new Error('未找到知识库ID，请检查URL是否正确')
+  if (!tocList || tocList.length === 0) throw new Error('未找到目录列表，该知识库可能为空或没有访问权限')
   const bookPath = path.resolve(options.distDir, bookName ? fixPath(bookName) : String(bookId))
 
   await mkdir(bookPath, {recursive: true})

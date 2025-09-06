@@ -2,6 +2,7 @@ import { env } from 'node:process'
 import axios from 'axios'
 import { randUserAgent } from './utils'
 import { DEFAULT_COOKIE_KEY, DEFAULT_DOMAIN } from './constant'
+import { handleNetworkError, handleHttpError } from './utils/errorHandler'
 
 import type {
   ArticleResponse,
@@ -67,20 +68,17 @@ export const getKnowledgeBaseInfo: TGetKnowledgeBaseInfo = (url, headerParams) =
         imageServiceDomains: jsonData.imageServiceDomains || []
       }
       return info
-    }).catch((e) => {
-      // console.log(e.message)
-      const errMsg = e?.message ?? ''
-      if (!errMsg) throw new Error('unknown error')
-      const netErrInfoList = [
-        'getaddrinfo ENOTFOUND',
-        'read ECONNRESET',
-        'Client network socket disconnected before secure TLS connection was established'
-      ]
-      const isNetError = netErrInfoList.some(netErrMsg => errMsg.startsWith(netErrMsg))
-      if (isNetError) {
-        throw new Error('请检查网络(是否正常联网/是否开启了代理软件)')
+    }).catch((error: unknown) => {
+      const context = { operation: '获取知识库信息' }
+      
+      // 优先处理HTTP错误
+      const httpMessage = handleHttpError(error, context)
+      if (httpMessage !== handleNetworkError(error, context)) {
+        throw new Error(httpMessage)
       }
-      throw new Error(errMsg)
+      
+      // 处理网络错误和其他错误
+      throw new Error(httpMessage)
     })
 }
 
@@ -88,23 +86,40 @@ export const getKnowledgeBaseInfo: TGetKnowledgeBaseInfo = (url, headerParams) =
 export const getDocsMdData: TGetMdData = (params, isMd = true) => {
   const { articleUrl, bookId, token, key, host = DEFAULT_DOMAIN } = params
   let apiUrl = `${host}/api/docs/${articleUrl}`
-  const queryParams: any = {
+  const queryParams: Record<string, string> = {
     'book_id': String(bookId),
     'merge_dynamic_data': String(false)
-    // plain=false
-    // linebreak=true
-    // anchor=true
   }
   if (isMd) queryParams.mode = 'markdown'
   const query = new URLSearchParams(queryParams).toString()
   apiUrl = `${apiUrl}?${query}`
+  
   return axios.get<ArticleResponse.RootObject>(apiUrl, genCommonOptions({token, key}))
     .then(({data, status}) => {
-      const res = {
+      if (status !== 200) {
+        throw new Error(`HTTP ${status}: 获取文档数据失败`)
+      }
+      
+      if (!data?.data) {
+        throw new Error('文档数据为空或格式错误')
+      }
+      
+      return {
         apiUrl,
         httpStatus: status,
         response: data
       }
-      return res
+    })
+    .catch((error: unknown) => {
+      const context = { operation: '获取文档', details: { apiUrl } }
+      
+      // 优先处理HTTP错误
+      const httpMessage = handleHttpError(error, context)
+      if (httpMessage !== handleNetworkError(error, context)) {
+        throw new Error(httpMessage)
+      }
+      
+      // 处理网络错误和其他错误
+      throw new Error(httpMessage)
     })
 }

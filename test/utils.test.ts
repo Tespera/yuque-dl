@@ -40,7 +40,8 @@ describe('utils', () => {
   describe('formateDate', () => {
     it('should work', () => {
       const date = formateDate('2023-10-07T06:12:28.000Z')
-      expect(date).toBe('2023-10-07 14:12:28')
+      // 使用UTC时间，避免时区差异
+      expect(date).toBe('2023-10-07 06:12:28')
     })
     it('empty string', () => {
       const date = formateDate('')

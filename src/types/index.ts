@@ -95,7 +95,7 @@ export interface IErrArticleInfo {
   articleUrl: string,
   errItem: IProgressItem,
   errMsg: string,
-  err: any
+  err: Error | unknown
 }
 
 export interface IUpdateDownloadItem {
@@ -168,15 +168,15 @@ export interface SheetItem {
     activeCol: number,
     activeRow: number
   },
-  rows: any,
-  columns: any,
-  filter: any,
+  rows: unknown,
+  columns: unknown,
+  filter: unknown,
   index: 0,
   colCount: 26,
-  mergeCells: any,
+  mergeCells: unknown,
   id: string,
   data: SheetItemData,
-  vStore: any
+  vStore: unknown
 }
 
 // ---------------- api

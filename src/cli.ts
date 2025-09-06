@@ -57,8 +57,9 @@ cli
     try {
       await main(url, options)
       process.exit(0)
-    } catch (err) {
-      logger.error(err.message || 'unknown exception')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : String(err)
+      logger.error(errorMessage || 'unknown exception')
       process.exit(1)
     }
   })
@@ -77,8 +78,9 @@ cli
   .action(async (serverPath: string, options: IServerCliOptions) => {
     try {
       await runServer(serverPath, options)
-    } catch (err) {
-      logger.error(err.message || 'unknown exception')
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : String(err)
+      logger.error(errorMessage || 'unknown exception')
       process.exit(1)
     }
   })
@@ -113,7 +115,8 @@ cli.version(version)
 
 try {
   cli.parse()
-} catch (err) {
-  logger.error(err.message || 'unknown exception')
+} catch (err: unknown) {
+  const errorMessage = err instanceof Error ? err.message : String(err)
+  logger.error(errorMessage || 'unknown exception')
   process.exit(1)
 }
