@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
 import { ARTICLE_CONTENT_TYPE, ARTICLE_TOC_TYPE } from '../constant'
-import { logger } from '../utils'
+import { logger, limitConcurrency } from '../utils'
 import { fixPath } from '../parse/fix'
 import { downloadArticle } from './article'
 
@@ -32,14 +32,14 @@ export async function downloadArticleList(params: IDownloadArticleListParams) {
   let totalArticleCount = 0
   let warnArticleCount = 0
   const errArticleInfo: IErrArticleInfo[] = []
-  const warnArticleInfo = []
+  const warnArticleInfo: IProgressItem[] = []
   const updateDownloadList: IUpdateDownloadItem[] = []
-  for (let i = 0; i < total; i++) {
-    const item = tocList[i]
-    if (typeof item.type !== 'string') continue
-    // if (uuidMap.get(item.uuid)) continue
-
-    const itemType = item.type.toLocaleLowerCase()
+  
+  // 预计算有效的项目，避免在循环中重复检查
+  const validItems = tocList.filter(item => typeof item.type === 'string')
+  
+  for (const item of validItems) {
+    const itemType = item.type.toLowerCase()
     // title目录类型/link外链类型
     if (itemType === ARTICLE_TOC_TYPE.TITLE
       || item['child_uuid'] !== ''
@@ -83,14 +83,18 @@ export async function downloadArticleList(params: IDownloadArticleListParams) {
   }
   async function docHandle(item: KnowledgeBase.Toc) {
     totalArticleCount += 1
-    let preItem: Omit<IProgressItem, 'toc'> = {
+    const itemType = item.type.toLowerCase()
+    const parentUuid = item['parent_uuid']
+    const parentItem = parentUuid ? uuidMap.get(parentUuid) : undefined
+    
+    let preItem: Omit<IProgressItem, 'toc'> = parentItem ? {
+      path: parentItem.path,
+      pathTitleList: parentItem.pathTitleList,
+      pathIdList: parentItem.pathIdList
+    } : {
       path: '',
       pathTitleList: [],
       pathIdList: []
-    }
-    const itemType = item.type.toLocaleLowerCase()
-    if (uuidMap.get(item['parent_uuid'])) {
-      preItem = uuidMap.get(item['parent_uuid'])!
     }
     const fileName = fixPath(item.title)
     const pathTitleList = [...preItem.pathTitleList, fileName]

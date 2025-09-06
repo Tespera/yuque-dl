@@ -36,7 +36,7 @@ describe('api', () => {
 
     it('404 should throw Error', async () => {
       const requestPromise = getKnowledgeBaseInfo('http://localhost/404', {})
-      await expect(requestPromise).rejects.toThrow('Request failed with status code 404')
+      await expect(requestPromise).rejects.toThrow('资源不存在或已被删除')
     })
   })
 
